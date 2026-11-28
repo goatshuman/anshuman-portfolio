@@ -1,0 +1,29 @@
+{
+  "generated": "2026-11-23",
+  "models": [
+    {
+      "name": "bust",
+      "url": "./assets/models/relic/bust.gltf",
+      "folder": "relic",
+      "bytes": 2793
+    },
+    {
+      "name": "gothic_statue_1k",
+      "url": "./assets/models/statue/gothic_statue_1k.gltf",
+      "folder": "statue",
+      "bytes": 2900
+    },
+    {
+      "name": "knight",
+      "url": "./assets/models/knight/knight.glb",
+      "folder": "knight",
+      "bytes": 14578748,
+      "credit": {
+        "name": "Knight (Final)",
+        "author": "Daniel Gryningstjerna",
+        "source": "https://sketchfab.com/3d-models/knight-final-6234171380f14c77b3d89efe973e9fab",
+        "license": "CC BY 4.0"
+      }
+    }
+  ]
+}

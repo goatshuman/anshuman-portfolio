@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anshuman — developer</title>
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Anshuman — Discord bots in Python, web apps in TypeScript. Projects, links and a fire that keeps burning.">
+<link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon.png">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="embers" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div id="vig" aria-hidden="true"></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"><i></i></div>
+<div class="cursor-frame" id="cursorFrame" aria-hidden="true"></div>
+
+<div class="boot" id="boot">
+  <div class="boot__mark">A</div>
+  <div class="boot__bar"><i></i></div>
+</div>
+<noscript><style>.boot{display:none}</style></noscript>
+
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+
+<!-- one shared cinematic canvas behind the scroll scenes -->
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="sigil" href="#top" aria-label="home">
+    <span class="sigil__mark">&#10022;</span>
+    <span class="sigil__text">Anshuman</span>
+  </a>
+  <nav class="nav__links">
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <div class="nav__actions">
+    <button class="sound" id="sound" type="button" aria-pressed="false" title="Drop a track at assets/audio/theme.mp3 to play your own">music · off</button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="hero">
+    <div class="hero__scrim" aria-hidden="true"></div>
+    <!-- the statue canvas renders above .title and below the copy (see CSS) -->
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <div class="hero__inner">
+      <p class="eyebrow"><span class="eyebrow__line" aria-hidden="true"></span>developer &middot; builder</p>
+
+      <!-- two identical copies; the statue canvas sits between them (z 1 / 2 / 3).
+           the front copy is clipped from the middle of the M to the right edge. -->
+      <div class="title-stack">
+        <h1 class="title"><span data-letter="a">A</span><span data-letter="n">n</span><span data-letter="s">s</span><span data-letter="h">h</span><span data-letter="u">u</span><span data-letter="m">m</span><span data-letter="a">a</span><span data-letter="n">n</span></h1>
+        <!-- the clip lives on this wrapper, not on the h1: clip-path on the same
+             element as background-clip:text makes Chrome paint the gradient as a box -->
+        <div class="title-clip" aria-hidden="true">
+          <h1 class="title title--front"><span data-letter="a">A</span><span data-letter="n">n</span><span data-letter="s">s</span><span data-letter="h">h</span><span data-letter="u">u</span><span data-letter="m">m</span><span data-letter="a">a</span><span data-letter="n">n</span></h1>
+        </div>
+      </div>
+
+      <p class="tagline">
+        I build Discord bots in Python and web apps in TypeScript &mdash;
+        tools that sit in the dark and keep working.
+      </p>
+
+    </div>
+
+    <div class="hero__rail">
+      <a class="social" href="https://github.com/goatshuman" target="_blank" rel="noreferrer" aria-label="GitHub — goatshuman">
+        <svg class="social__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span class="social__n">GitHub</span>
+      </a>
+      <a class="social" href="https://x.com/_goatshuman" target="_blank" rel="noreferrer" aria-label="X — @_goatshuman">
+        <svg class="social__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg><span class="social__n">X</span>
+      </a>
+      <a class="social" href="https://instagram.com/v15back" target="_blank" rel="noreferrer" aria-label="Instagram — @v15back">
+        <svg class="social__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C8.74 0 8.333.015 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.131 5.775.072 7.053.012 8.333 0 8.74 0 12s.015 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126.667.666 1.336 1.079 2.126 1.384.766.296 1.636.499 2.913.558C8.333 23.988 8.74 24 12 24s3.667-.015 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.718 2.126-1.384.666-.667 1.079-1.335 1.384-2.126.296-.765.499-1.636.558-2.913.06-1.28.072-1.687.072-4.947s-.015-3.667-.072-4.947c-.06-1.277-.262-2.149-.558-2.913-.306-.789-.718-1.459-1.384-2.126C21.319 1.347 20.651.935 19.86.63c-.765-.297-1.636-.499-2.913-.558C15.667.012 15.26 0 12 0Zm0 2.16c3.203 0 3.585.016 4.85.071 1.17.055 1.805.249 2.227.415.562.217.96.477 1.382.896.419.42.679.819.896 1.381.164.422.36 1.057.413 2.227.057 1.266.07 1.646.07 4.85s-.015 3.585-.074 4.85c-.061 1.17-.256 1.805-.421 2.227-.224.562-.479.96-.899 1.382-.419.419-.824.679-1.38.896-.42.164-1.065.36-2.235.413-1.274.057-1.649.07-4.859.07-3.211 0-3.586-.015-4.859-.074-1.171-.061-1.816-.256-2.236-.421-.569-.224-.96-.479-1.379-.899-.421-.419-.69-.824-.9-1.38-.165-.42-.359-1.065-.42-2.235-.045-1.26-.061-1.649-.061-4.844 0-3.196.016-3.586.061-4.861.061-1.17.255-1.814.42-2.234.21-.57.479-.96.9-1.381.419-.419.81-.689 1.379-.898.42-.166 1.051-.361 2.221-.421 1.275-.045 1.65-.06 4.859-.06l.045.03Zm0 3.678c-3.405 0-6.162 2.76-6.162 6.162 0 3.405 2.76 6.162 6.162 6.162 3.405 0 6.162-2.76 6.162-6.162 0-3.405-2.76-6.162-6.162-6.162ZM12 16c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4Zm6.406-11.845c-.796 0-1.44.645-1.44 1.44s.645 1.44 1.44 1.44 1.438-.645 1.438-1.44-.644-1.44-1.438-1.44Z"/></svg><span class="social__n">Instagram</span>
+      </a>
+      <a class="social" href="https://reddit.com/user/goatshuman" target="_blank" rel="noreferrer" aria-label="Reddit — goatshuman">
+        <svg class="social__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.688-.562-1.249-1.249-1.249zm-5.474 3.959a.323.323 0 0 1 .227.096c.609.601 1.632.9 2.497.9.865 0 1.888-.3 2.497-.9a.32.32 0 0 1 .453.005.32.32 0 0 1-.002.453c-.735.735-1.902 1.043-2.948 1.043s-2.213-.308-2.948-1.043a.32.32 0 0 1 .224-.554z"/></svg><span class="social__n">Reddit</span>
+      </a>
+    </div>
+
+    <a class="scroll-hint" href="#work"><span aria-hidden="true">&#8595;</span> see the work</a>
+  </section>
+
+  <!-- ============ BAND ============ -->
+  <div class="band" aria-hidden="true">
+    <div class="band__track">
+      <span>Python</span><span>TypeScript</span><span>JavaScript</span><span>Next.js</span>
+      <span>discord.py</span><span>Node</span><span>Render</span><span>Vercel</span>
+      <span>Python</span><span>TypeScript</span><span>JavaScript</span><span>Next.js</span>
+      <span>discord.py</span><span>Node</span><span>Render</span><span>Vercel</span>
+    </div>
+  </div>
+
+  <!-- ============ WORK ============ -->
+  <section class="work" id="work">
+    <div class="work__sticky">
+    <div class="wrap work__head">
+      <h2 class="reveal">The three I pushed <em>last</em>.</h2>
+    </div>
+
+      <div class="work__rail">
+        <article class="project reveal" data-d="1">
+          <canvas class="project__fire" aria-hidden="true"></canvas>
+          <div class="project__inner">
+            <div class="project__top">
+              <span class="project__icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="34" height="34">
+                  <rect width="48" height="48" rx="10" fill="#16324a"/>
+                  <path d="M24 9c-6 0-8 2-8 5v5h8v2h-9c-3 0-5 2-5 7s2 7 5 7h4v-6c0-3 2-5 5-5h8c3 0 5-2 5-5v-5c0-3-2-5-5-5h-8z" fill="#3776AB"/>
+                  <path d="M24 39c6 0 8-2 8-5v-5h-8v-2h9c3 0 5-2 5-7s-2-7-5-7h-4v6c0 3-2 5-5 5h-8c-3 0-5 2-5 5v5c0 3 2 5 5 5h8z" fill="#FFD43B" opacity=".92"/>
+                </svg>
+              </span>
+              <span class="project__lang"><i style="background:#3776AB"></i>python</span>
+            </div>
+            <h3>The Watcher</h3>
+            <p class="project__desc">
+              Discord bot for BloxBerry Labs. Watches members, answers <code>watcher @user</code>,
+              and runs as a Render background worker.
+            </p>
+            <div class="project__foot">
+              <span class="project__date">updated 16 nov 2026</span>
+              <a class="project__link" href="https://github.com/goatshuman/The-Watcher" target="_blank" rel="noreferrer">source &#8599;</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="project reveal" data-d="2">
+          <canvas class="project__fire" aria-hidden="true"></canvas>
+          <div class="project__inner">
+            <div class="project__top">
+              <span class="project__icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="34" height="34">
+                  <rect width="48" height="48" rx="10" fill="#2a1830"/>
+                  <circle cx="24" cy="24" r="13" fill="none" stroke="#c060d0" stroke-width="3"/>
+                  <circle cx="24" cy="18" r="4" fill="#c060d0"/>
+                  <path d="M24 23v9M18 28h12" stroke="#c060d0" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="project__lang"><i style="background:#3776AB"></i>python</span>
+            </div>
+            <h3>BloxBerry Labs</h3>
+            <p class="project__desc">
+              All-in-one community bot: recruitment, applications, ticket system with claims and
+              transcripts, welcome flow, auto-role and purge.
+            </p>
+            <div class="project__foot">
+              <span class="project__date">updated 14 nov 2026</span>
+              <a class="project__link" href="https://github.com/goatshuman/BloxBerry-Labs" target="_blank" rel="noreferrer">source &#8599;</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="project reveal" data-d="3">
+          <canvas class="project__fire" aria-hidden="true"></canvas>
+          <div class="project__inner">
+            <div class="project__top">
+              <span class="project__icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="34" height="34">
+                  <rect width="48" height="48" rx="10" fill="#123049"/>
+                  <rect x="9" y="9" width="30" height="30" rx="5" fill="#3178C6"/>
+                  <text x="24" y="30" text-anchor="middle" font-family="ui-monospace,monospace"
+                        font-size="14" font-weight="700" fill="#fff">TS</text>
+                </svg>
+              </span>
+              <span class="project__lang"><i style="background:#3178C6"></i>typescript</span>
+            </div>
+            <h3>DiscPlace</h3>
+            <p class="project__desc">
+              Next.js marketplace for community blueprints, setup services and creator listings,
+              with tag search and seller listings.
+            </p>
+            <div class="project__foot">
+              <span class="project__date">updated 11 nov 2026</span>
+              <a class="project__link" href="https://disc-place.vercel.app" target="_blank" rel="noreferrer">live &#8599;</a>
+              <a class="project__link" href="https://github.com/goatshuman/DiscPlace" target="_blank" rel="noreferrer">source &#8599;</a>
+            </div>
+          </div>
+        </article>
+        <div class="work__end">
+          <div class="cta reveal">
+            <a class="btn magnetic" href="https://github.com/goatshuman?tab=repositories" target="_blank" rel="noreferrer">
+              All 23 repositories
+            </a>
+            <span class="cta__note">last three by push date &middot; synced nov 2026</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INTERLUDE ============ -->
+  <section class="scene scene--tall" id="interlude" data-scene="interlude">
+    <div class="scene__inner scene__inner--center">
+      <h2 class="scene__title scene__title--huge" data-mask>Still <em>watching</em></h2>
+      <p class="lede scene__lede">More stuff coming soon.</p>
+    </div>
+  </section>
+
+  <!-- ============ BONFIRE ============ -->
+  <section class="about" id="about">
+    <canvas id="fire" aria-hidden="true"></canvas>
+    <div class="wrap about__inner" id="contact">
+      <div class="about__copy">
+        <h2 class="reveal">I build things that <em>keep burning</em>.</h2>
+        <p class="lede reveal">
+          I'm Anshuman. Python is what I use most, then TypeScript and JavaScript for the web,
+          with C++ when something needs to be fast. I build Discord bots, small web apps and
+          the tools that keep them running.
+        </p>
+
+        <div class="about__actions reveal">
+          <button class="btn" id="kindle" type="button">Feed the fire</button>
+          <span class="sparks" id="kindleCount">sparks &middot; 0</span>
+        </div>
+        <p class="about__toast" id="toast" role="status"></p>
+      </div>
+
+      <div class="about__relic reveal">
+        <canvas id="relic" aria-label="Rotating 3D model of a marble bust"></canvas>
+      </div>
+    </div>
+    <canvas id="pyre" aria-hidden="true"></canvas>
+  </section>
+
+  <!-- ============ FINALE (last, directly above the footer) ============ -->
+  <section class="scene scene--end" id="finale" data-scene="finale">
+    <div class="scene__inner scene__inner--center">
+      <h2 class="scene__title" data-mask>Keep the fire <em>lit</em>.</h2>
+      <p class="lede scene__lede">
+        If it needs to answer, run, or burn &mdash; say the word. I read everything.
+      </p>
+      <div class="hi" id="hi">
+        <button class="hi__open" id="hiOpen" type="button" aria-expanded="false" aria-controls="hiForm">say hi</button>
+        <form class="hi__form" id="hiForm" hidden novalidate>
+          <input id="hiName" name="name" type="text" maxlength="60" autocomplete="name" placeholder="your name" aria-label="Your name" required>
+          <textarea id="hiText" name="text" rows="3" maxlength="600" placeholder="your message" aria-label="Your message" required></textarea>
+          <button class="hi__send" id="hiSend" type="submit" aria-label="Send message" disabled>&#8629;</button>
+          <input class="hi__trap" id="hiTrap" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+        </form>
+        <p class="hi__status" id="hiStatus" role="status"></p>
+      </div>
+
+      <div class="scene__line" aria-hidden="true"></div>
+      <p class="scene__sig">&#10022; end of the road</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot__row">
+    <span class="foot__mark">&#10022;</span>
+    <span>&copy; 2026 anshuman</span>
+    <span class="foot__mark">&#10022;</span>
+  </div>
+</footer>
+
+<script>
+  setTimeout(function () { document.documentElement.classList.add("ready"); }, 3200);
+  window.addEventListener("load", function () {
+    setTimeout(function () { document.documentElement.classList.add("ready"); }, 600);
+  });
+</script>
+<script src="./vendor/lib/gsap.min.js"></script>
+<script src="./vendor/lib/ScrollTrigger.min.js"></script>
+<script src="./vendor/lib/lenis.min.js"></script>
+<script type="module" src="./app.js"></script>
+<script type="module" src="./scroll.js"></script>
+<script type="module" src="./contact.js"></script>
+</body>
+</html>

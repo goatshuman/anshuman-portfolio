@@ -1,0 +1,22 @@
+# scratch / local only
+.cloud-attachments/
+.freebuff/
+.tmp-cdp/
+.tmp-chrome/
+.tmp-chrome2/
+_cdp.mjs
+_diag.html
+_diag2.html
+_seat.html
+_*.png
+/*.png
+serve.log
+*.zip
+
+# stale duplicate of the site root, not referenced by index.html
+public/
+
+# OS / deps
+.DS_Store
+Thumbs.db
+node_modules/

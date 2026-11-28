@@ -1,0 +1,44 @@
+[
+  {
+    "family": "Cinzel",
+    "weight": "400",
+    "style": "normal",
+    "file": "./assets/fonts/cinzel-normal-400.woff2"
+  },
+  {
+    "family": "Cinzel",
+    "weight": "600",
+    "style": "normal",
+    "file": "./assets/fonts/cinzel-normal-600.woff2"
+  },
+  {
+    "family": "Cinzel",
+    "weight": "700",
+    "style": "normal",
+    "file": "./assets/fonts/cinzel-normal-700.woff2"
+  },
+  {
+    "family": "Cinzel",
+    "weight": "900",
+    "style": "normal",
+    "file": "./assets/fonts/cinzel-normal-900.woff2"
+  },
+  {
+    "family": "EB Garamond",
+    "weight": "400",
+    "style": "italic",
+    "file": "./assets/fonts/garamond-italic-400.woff2"
+  },
+  {
+    "family": "EB Garamond",
+    "weight": "400",
+    "style": "normal",
+    "file": "./assets/fonts/garamond-normal-400.woff2"
+  },
+  {
+    "family": "EB Garamond",
+    "weight": "500",
+    "style": "normal",
+    "file": "./assets/fonts/garamond-normal-500.woff2"
+  }
+]
