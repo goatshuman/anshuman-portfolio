@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 // Drop your own model at assets/models/relic/custom.glb and swap this line to use it.
-const MODEL = "./assets/models/relic/bust.gltf";
+const MODEL = "./assets/models/relic/bust_embedded.gltf";
 const TARGET_HEIGHT = 2.15;
 
 function glowTexture() {

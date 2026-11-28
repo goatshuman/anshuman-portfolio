@@ -32,9 +32,9 @@
 }
 
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:70px}
+html{scroll-behavior:smooth;scroll-padding-top:70px;scrollbar-gutter:stable}
 body{
-  margin:0;background:var(--void);color:var(--bone);
+  margin:0;background:transparent;color:var(--bone);
   font-family:var(--body);font-size:18px;line-height:1.7;
   -webkit-font-smoothing:antialiased;overflow-x:hidden;
 }
@@ -86,25 +86,155 @@ body.cur-on,body.cur-on *{cursor:none}
 @media (pointer:coarse),(hover:none){.cursor,.cursor-frame{display:none}}
 
 
-/* ---------------- boot ---------------- */
-.boot{
-  position:fixed;inset:0;z-index:100;background:#050506;
-  display:grid;place-content:center;justify-items:center;gap:22px;
-  transition:opacity 1s var(--ease),visibility 1s;
+/* ---------------- loader transition ----------------
+   every knob lives here: durations, easing, line size */
+:root{
+  --bg:#000;                          /* backdrop behind the panel */
+  --panel:#16110e;                    /* loader surface — must differ from --bg */
+  --loader-black:#000;                /* the loader is pure black */
+  --backdrop-base:#050505;            /* visible around the collapsing panel */
+  --backdrop-glow:radial-gradient(circle at 50% 58%,rgba(120,40,12,.55) 0%,rgba(40,14,6,.35) 35%,transparent 65%);
+  /* hero framing: how much of the headline's cap height the crown may overlap,
+     and the screen fraction where the statue's crown sits (before projection) */
+  --head-overlap:68%;
+  --statue-top:32.2%;
+  --statue-fill:66%;
+  --edge:clamp(24px,4vw,64px);
+  --page-bg:#050506;                  /* #site's base once it is revealed */
+  --loader-min:800ms;                 /* panel stays up at least this long */
+  --loader-collapse:800ms;            /* phase 1: panel collapses to the line */
+  --loader-open:900ms;                /* phase 2: page opens out of the line */
+  --loader-ease:cubic-bezier(.76,0,.24,1);
+  --line-w:30%;                       /* width of the centred line */
+  --line-h:2px;                       /* thickness of the centred line */
+  --line-x:calc((100% - var(--line-w)) / 2);
+  --line-y:calc(50% - var(--line-h) / 2);
+  /* #site is the whole document, taller than the viewport: the top inset is
+     50vh and the bottom inset is measured back from the document end, so the
+     closed window is a 2px line across the middle of the screen. */
+  --site-y-top:calc(50vh - var(--line-h) / 2);
+  --site-y-bottom:calc(100% - 50vh - var(--line-h) / 2);
+
+  /* entrance sequence — retime here only. Every element carries one --delay. */
+  --seq-ease:cubic-bezier(.16,1,.3,1);
+  --seq-glow:900ms;
+  --seq-statue:1200ms;
+  --seq-name:700ms;
+  --seq-name-step:80ms;
+  --seq-label-line:500ms;
+  --seq-label-text:400ms;
+  --seq-copy:700ms;
+  --seq-social:500ms;
+  --seq-social-step:90ms;
+  --seq-nav:500ms;
+  --seq-nav-step:80ms;
+  --seq-hint:500ms;
+  --d-glow:0ms;
+  --d-statue:200ms;
+  --d-name:1000ms;
+  --d-label-line:1900ms;
+  --d-label-text:2400ms;
+  --d-copy:2200ms;
+  --d-social:2500ms;
+  --d-nav:3000ms;
+  --d-hint:3400ms;
 }
-html.ready .boot{opacity:0;visibility:hidden}
+
+/* the backdrop sits behind #site and only shows around the collapsing panel */
+html{
+  background-color:var(--backdrop-base);
+  background-image:var(--backdrop-glow);
+  background-attachment:fixed;
+  background-repeat:no-repeat;
+}
+body.is-loading{overflow:hidden}
+
+/* layer 1 — the page. Hidden and closed onto the line until phase 2. */
+#site{
+  background:var(--page-bg);
+  visibility:hidden;
+  clip-path:inset(var(--site-y-top) var(--line-x) var(--site-y-bottom) var(--line-x));
+}
+#site.is-opening{
+  visibility:visible;
+  clip-path:inset(0 0 0 0);
+  transition:clip-path var(--loader-open) var(--loader-ease);
+  will-change:clip-path;
+}
+
+/* layer 2 — the panel: pure black, nothing else */
+#loader{
+  position:fixed;inset:0;z-index:9999;background:var(--loader-black);
+  display:grid;place-items:center;overflow:hidden;
+  clip-path:inset(0 0 0 0);
+}
+#loader.is-collapsing{
+  clip-path:inset(var(--line-y) var(--line-x));
+  transition:clip-path var(--loader-collapse) var(--loader-ease);
+  will-change:clip-path;
+}
+
+/* loader contents: mark, real progress line, percentage, drifting embers */
+.boot{display:flex;flex-direction:column;align-items:center;transition:opacity 250ms linear}
+#loader.is-collapsing .boot,#loader.is-fading .boot{opacity:0}
+
+/* the A mark — kept from the site */
 .boot__mark{
   font-family:var(--display);font-weight:900;font-size:52px;color:#e8dcc4;
-  letter-spacing:.1em;opacity:.9;animation:breathe 3s ease-in-out infinite;
+  letter-spacing:.1em;text-shadow:0 0 38px rgba(232,98,42,.65);
+  animation:markBreath 2.4s ease-in-out infinite;
 }
-@keyframes breathe{0%,100%{opacity:.4;text-shadow:0 0 24px rgba(232,98,42,.35)}50%{opacity:1;text-shadow:0 0 52px rgba(232,98,42,.85)}}
-.boot__bar{width:min(200px,45vw);height:1px;background:rgba(255,255,255,.08);overflow:hidden}
+@keyframes markBreath{0%,100%{opacity:.85}50%{opacity:1}}
+.boot__bar{
+  width:220px;height:2px;margin-top:40px;overflow:hidden;
+  background:rgba(255,255,255,.12);
+}
 .boot__bar i{
-  display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);
-  background:linear-gradient(90deg,transparent,var(--ember),var(--ember-hi));
-  animation:load 2.2s var(--ease) forwards;
+  display:block;height:100%;transform-origin:0 50%;
+  transform:scaleX(var(--p,0));
+  background:var(--ember);
+  box-shadow:0 0 12px var(--ember);
 }
-@keyframes load{0%{transform:scaleX(0)}70%{transform:scaleX(.85)}100%{transform:scaleX(1)}}
+.boot__pct{
+  margin-top:12px;font-family:var(--body);font-size:11px;letter-spacing:.15em;
+  font-variant-numeric:tabular-nums;color:#e8dcc4;opacity:.7;
+}
+@media (max-width:900px){
+  .boot__bar{width:min(60vw,260px)}
+}
+
+.boot__dust{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.boot__dust i{
+  position:absolute;bottom:-10px;border-radius:50%;
+  background:var(--ember-hi);opacity:0;
+  box-shadow:0 0 6px rgba(255,150,60,.8);
+  animation-name:dustRise;animation-timing-function:linear;animation-iteration-count:infinite;
+  will-change:transform,opacity;
+}
+@keyframes dustRise{
+  0%{opacity:0;transform:translate3d(0,0,0)}
+  10%{opacity:var(--o,.5)}
+  55%{opacity:calc(var(--o,.5) * .45)}
+  100%{opacity:0;transform:translate3d(var(--dx,0px),-72vh,0)}
+}
+
+/* layer 3 — the ember line the page opens out of */
+#line{
+  position:fixed;z-index:10000;
+  left:var(--line-x);right:var(--line-x);top:var(--line-y);height:var(--line-h);
+  background:var(--ember);box-shadow:0 0 18px 2px var(--ember);
+  opacity:0;pointer-events:none;transform:scaleX(.2);
+}
+#line.is-on{
+  opacity:1;transform:none;
+  transition:
+    opacity 300ms ease calc(var(--loader-collapse) * .6),
+    transform var(--loader-collapse) var(--loader-ease);
+}
+#line.is-off{opacity:0;transition:opacity 350ms ease}
+
+/* reduced motion: fade only, no shape animation */
+#loader.is-fading{opacity:0;transition:opacity 200ms linear}
 
 /* ---------------- progress ---------------- */
 .progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:52}
@@ -116,7 +246,7 @@ html.ready .boot{opacity:0;visibility:hidden}
 
 /* ---------------- nav ---------------- */
 .nav{
-  position:fixed;top:0;left:0;right:0;z-index:50;
+  position:fixed;top:0;left:0;right:0;z-index:100;
   display:flex;align-items:center;justify-content:space-between;gap:18px;
   padding:14px var(--pad);
   background:linear-gradient(180deg,rgba(6,6,8,.92),rgba(6,6,8,.3) 65%,transparent);
@@ -171,95 +301,118 @@ body.sound-on .sound::after{border-color:rgba(255,140,50,.45)}
 }
 
 /* ---------------- hero ---------------- */
-/* Hero stacking order, back to front:
-   0  .hero__scrim  vignette over the background
-   1  .title        the name, gold gradient
-   2  #scene        statue canvas (alpha:true, pointer-events:none)
-   3  .eyebrow / .tagline / .hero__rail / .hero__meta / .scroll-hint
-   `isolation:isolate` keeps the whole thing in one stacking context so
-   nothing outside can slide in between the layers. */
+/* Stacking order, back to front, all inside .hero:
+   0  .hero__bg / .hero__glow   dark base + warm radial glow
+   1  .eyebrow / .title         the name, gold gradient
+   2  .hero__statue-wrap        transparent cut-out, fully opaque
+   3  .tagline / .hero__rail / .scroll-hint
+   `isolation:isolate` keeps the whole thing in one stacking context so nothing
+   outside can slide in between the layers. */
 .hero{
-  position:relative;min-height:100svh;display:grid;align-items:center;
-  z-index:3;isolation:isolate;
+  position:relative;min-height:100svh;display:grid;align-items:start;
+  z-index:3;isolation:isolate;overflow-x:clip;
+  contain:layout paint;
 }
-#scene{
-  position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;
-  z-index:2;pointer-events:none;
-  /* No mask, no fades: the canvas is a pure cut-out. Alpha is 1 exactly on the
-     statue and 0 everywhere else, so the letters are hidden by the real
-     silhouette and nothing else. The dark fade is baked into the statue's own
-     pixels inside WebGL (see the fade pass in app.js) — it darkens colour and
-     never touches alpha, so it cannot dim or ghost the title. */
-}
-.hero__scrim{
+.hero__bg{
   position:absolute;inset:0;z-index:0;pointer-events:none;
   background:
-    radial-gradient(60% 55% at 50% 52%,transparent 0%,rgba(7,7,10,.4) 55%,rgba(7,7,10,.94) 100%),
-    linear-gradient(180deg,rgba(7,7,10,.9),transparent 22%,transparent 62%,var(--void));
+    radial-gradient(58% 52% at 50% 58%,rgba(255,122,46,.1) 0%,rgba(255,96,32,.035) 46%,transparent 72%),
+    radial-gradient(82% 74% at 50% 48%,transparent 32%,rgba(5,5,6,.55) 76%,rgba(5,5,6,.96) 100%),
+    linear-gradient(180deg,#050506 0%,#07070a 58%,var(--void) 100%);
+}
+.hero__glow{
+  position:absolute;inset:-8% -6%;z-index:0;pointer-events:none;
+  background:radial-gradient(42% 40% at 50% 54%,rgba(255,146,66,.34) 0%,rgba(255,92,30,.13) 42%,transparent 70%);
+  will-change:transform,opacity;
 }
 .hero__inner{
-  position:relative;z-index:auto;width:100%;max-width:1180px;margin:0 auto;
-  padding:110px var(--pad) clamp(80px,12vw,130px);
+  position:relative;z-index:auto;width:100%;max-width:1200px;margin:0 auto;
+  /* JS sets --title-top from the projected crown and --label-space from the
+     real label height, so the overlap holds at every viewport */
+  padding:calc(var(--title-top, 22.4svh) - var(--label-space, 31px)) var(--pad) 0;
 }
 
 .eyebrow{
-  position:relative;z-index:4;
-  display:flex;align-items:center;gap:14px;margin:0 0 clamp(16px,2.4vw,26px);
+  position:relative;z-index:1;
+  display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 clamp(20px,2.4vw,26px);
   font-family:var(--display);font-size:9px;letter-spacing:.44em;text-transform:uppercase;color:var(--ash);
-  opacity:0;transform:translateY(10px);transition:opacity 1.4s var(--ease) .2s,transform 1.4s var(--ease) .2s;
 }
-html.ready .eyebrow{opacity:1;transform:none}
 .eyebrow__line{width:38px;height:1px;background:linear-gradient(90deg,var(--ember),transparent)}
 
 .title-stack{display:grid}
-.title-stack > .title,
-.title-stack > .title-clip{grid-area:1 / 1}
 
+/* One headline only. The gradient is near-vertical, so each letter can paint its
+   own copy of it and still read as one continuous ramp across the word; that
+   keeps the letters free to reveal one by one. */
 .title{
+  --title-grad:linear-gradient(178deg,#fffaf0 4%,#e5d7b6 32%,#a8905f 66%,#4a4132 98%);
   position:relative;z-index:1;
-  margin:0;font-family:var(--display);font-weight:900;text-transform:uppercase;
-  font-size:clamp(44px,9.6vw,132px);line-height:.94;letter-spacing:.05em;
-  color:transparent;
-  background:linear-gradient(178deg,#fffaf0 4%,#e5d7b6 32%,#a8905f 66%,#4a4132 98%);
-  -webkit-background-clip:text;background-clip:text;
+  width:max-content;margin:0 auto;
+  font-family:var(--display);font-weight:900;text-transform:uppercase;
+  font-size:clamp(72px,min(13.2svh,11.5vw),132px);line-height:.94;letter-spacing:.05em;
   filter:drop-shadow(0 22px 60px rgba(232,98,42,.22));
-  opacity:0;transform:translateY(40px);
-  transition:opacity 1.6s var(--ease) .35s,transform 1.6s var(--ease) .35s;
+  will-change:transform;
 }
-html.ready .title{opacity:1;transform:none}
-
-/* Front copy of the name: identical text, identical gradient, but only the part
-   from the middle of the M rightwards is painted, so the last letters sit on
-   TOP of the statue while ANSHU and the left half of M sit behind it.
-   --split is measured in JS from the real M span, never guessed. */
-/* the clip sits on the wrapper: clip-path and background-clip:text on the same
-   element makes Chrome paint the whole gradient as a rectangle */
-.title-clip{
-  position:relative;z-index:3;pointer-events:none;
-  clip-path:inset(0 0 0 var(--split,50%));
-  background:none;box-shadow:none;filter:none;backdrop-filter:none;mix-blend-mode:normal;
-}
-.title--front{
-  position:relative;z-index:auto;pointer-events:none;
-  background-color:transparent;
-  box-shadow:none;text-shadow:none;filter:none;backdrop-filter:none;mix-blend-mode:normal;
+.title span{
+  display:inline-block;
+  background-image:var(--title-grad);
+  background-size:100% 100%;
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;
 }
 
+/* copy: paragraph on the left page padding, socials mirrored on the right,
+   both centred on the statue's mid-body. The widths are capped against the
+   statue's half-width so a 32px gutter always survives. */
+.hero__copy{
+  position:absolute;left:0;right:0;top:66svh;z-index:3;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:space-between;gap:32px;
+  padding-inline:var(--edge);transform:translateY(-50%);
+}
 .tagline{
-  position:relative;z-index:4;
-  margin:clamp(18px,2.6vw,28px) 0 0;max-width:44ch;
-  font-size:clamp(17px,1.6vw,21px);color:#b3a895;
-  opacity:0;transform:translateY(14px);transition:opacity 1.4s var(--ease) .8s,transform 1.4s var(--ease) .8s;
+  position:relative;z-index:3;box-sizing:border-box;width:100%;min-width:0;
+  margin:0;max-width:var(--tag-max, max(260px, 26vw));
+  font-size:clamp(17px,1.6vw,21px);color:#b3a895;text-align:left;
+  text-shadow:0 2px 14px rgba(0,0,0,.92),0 0 46px rgba(0,0,0,.72);
 }
-html.ready .tagline{opacity:1;transform:none}
+/* very narrow desktops: the left column no longer clears the statue, so the
+   copy drops under the name as a centred column instead of overlapping it */
+.hero.is-narrow-copy .hero__copy{
+  top:var(--copy-top, 62svh);transform:none;flex-direction:column;
+  align-items:center;justify-content:flex-start;gap:18px;text-align:center;
+}
+.hero.is-narrow-copy .tagline{max-width:min(46ch, 60vw);text-align:center}
+.hero.is-narrow-copy .hero__rail{
+  position:static;transform:none;flex-direction:row;flex-wrap:wrap;justify-content:center;
+  width:auto;max-width:none;gap:8px;
+}
+/* soft dark pool under the paragraph so it stays readable over the statue */
+.tagline::before{
+  content:"";position:absolute;inset:-30px -40px;z-index:-1;pointer-events:none;
+  background:radial-gradient(65% 120% at 32% 52%,rgba(4,4,6,.74) 0%,rgba(4,4,6,.4) 45%,transparent 74%);
+}
+/* Statue: a real transparent WebP cut-out rendered from the glTF model. Opaque,
+   no mask / blend / opacity tricks — it simply covers the letters it overlaps.
+   The wrapper owns the entrance, the <img> owns parallax + float, so the two
+   never fight over transform. */
+.hero__statue-wrap{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+}
+#scene{
+  display:block;width:100%;height:100%;pointer-events:none;
+  /* transparent clear: only the statue's own pixels hide the letters */
+}
+.hero__statue-fallback{
+  position:absolute;left:50%;bottom:24px;transform:translateX(-50%);
+  height:min(68svh,760px);width:auto;max-width:96vw;pointer-events:none;
+}
 
 /* ---------------- social rail ---------------- */
 .hero__rail{
-  position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);
-  z-index:4;display:flex;flex-direction:column;gap:10px;
-  opacity:0;transition:opacity 1.3s var(--ease) 1s;
+  position:absolute;right:var(--edge);top:50%;transform:translateY(-50%);
+  width:fit-content;max-width:calc(100vw - 2 * var(--edge));box-sizing:border-box;
+  z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:10px;
 }
-html.ready .hero__rail{opacity:1}
 .social{
   display:flex;align-items:center;gap:11px;
   min-width:clamp(138px,12vw,168px);padding:11px 16px;
@@ -274,23 +427,90 @@ html.ready .hero__rail{opacity:1}
 .social:hover .social__n{color:#fff;letter-spacing:.3em}
 
 .hero__meta{
-  position:absolute;right:var(--pad);bottom:30px;z-index:4;
+  position:absolute;right:var(--pad);bottom:30px;z-index:3;
   display:flex;flex-direction:column;gap:6px;text-align:right;
   font-family:var(--mono);font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#4d4941;
-  opacity:0;transition:opacity 1.4s var(--ease) 1.4s;
 }
-html.ready .hero__meta{opacity:1}
 .hero__meta b{color:var(--gold);font-weight:400}
 .scroll-hint{
   position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:4;
-  font-family:var(--display);font-size:9px;letter-spacing:.36em;text-transform:uppercase;color:#4d4941;
+  font-family:var(--display);font-size:9px;letter-spacing:.36em;text-transform:uppercase;color:#8b8375;
   display:flex;flex-direction:column;align-items:center;gap:6px;
-  opacity:0;transition:color .4s,opacity 1.4s var(--ease) 1.6s;
+  text-shadow:0 1px 10px #000,0 0 24px #000;
+  transition:color .4s;
 }
-html.ready .scroll-hint{opacity:1}
+/* dark pool so the hint stays readable over the statue's lit plinth */
+.scroll-hint::before{
+  content:"";position:absolute;inset:-16px -22px;z-index:-1;pointer-events:none;
+  background:radial-gradient(58% 100% at 50% 55%,rgba(0,0,0,.78) 0%,rgba(0,0,0,.42) 52%,transparent 76%);
+}
 .scroll-hint span{animation:bob 2.6s ease-in-out infinite;font-size:13px}
 @keyframes bob{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(5px);opacity:1}}
 .scroll-hint:hover{color:var(--bone)}
+
+/* ---------------- entrance sequence ----------------
+   Pure CSS: every item below carries a hidden start state and one --delay,
+   and the sequence only runs once the loader sets body.is-ready. Retime in
+   the :root block at the top of this file. */
+.hero__glow{opacity:0}
+.hero__statue-wrap{opacity:0;transform:translateY(60px);--rise:60px}
+.title > span{opacity:0}
+.eyebrow__line{transform:scaleX(0);transform-origin:left center}
+.eyebrow__text{opacity:0}
+.tagline{opacity:0;--rise:20px}
+.social{opacity:0;--rise:16px}
+.nav .sigil,.nav__links a,.sound{opacity:0}
+.scroll-hint{opacity:0}
+
+@keyframes seq-fade{from{opacity:0}to{opacity:1}}
+@keyframes seq-line{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes seq-rise{from{opacity:0;transform:translateY(var(--rise,20px))}to{opacity:1;transform:translateY(0)}}
+@keyframes seq-drop{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes seq-letter{from{opacity:0;transform:translateY(40%);clip-path:inset(100% 0 0 0)}to{opacity:1;transform:translateY(0);clip-path:inset(0 0 0 0)}}
+
+.title > span:nth-child(1){--i:0}
+.title > span:nth-child(2){--i:1}
+.title > span:nth-child(3){--i:2}
+.title > span:nth-child(4){--i:3}
+.title > span:nth-child(5){--i:4}
+.title > span:nth-child(6){--i:5}
+.title > span:nth-child(7){--i:6}
+.title > span:nth-child(8){--i:7}
+.hero__rail .social:nth-child(1){--i:0}
+.hero__rail .social:nth-child(2){--i:1}
+.hero__rail .social:nth-child(3){--i:2}
+.hero__rail .social:nth-child(4){--i:3}
+.nav .sigil{--i:0}
+.nav__links a:nth-child(1){--i:1}
+.nav__links a:nth-child(2){--i:2}
+.nav__links a:nth-child(3){--i:3}
+.sound{--i:4}
+
+body.is-ready .hero__glow{animation:seq-fade var(--seq-glow) linear var(--d-glow) both}
+body.is-ready .hero__statue-wrap{animation:seq-rise var(--seq-statue) var(--seq-ease) var(--d-statue) both}
+body.is-ready .title > span{animation:seq-letter var(--seq-name) var(--seq-ease) calc(var(--d-name) + var(--i) * var(--seq-name-step)) both}
+body.is-ready .eyebrow__line{animation:seq-line var(--seq-label-line) var(--seq-ease) var(--d-label-line) both}
+body.is-ready .eyebrow__text{animation:seq-fade var(--seq-label-text) linear var(--d-label-text) both}
+body.is-ready .tagline{animation:seq-rise var(--seq-copy) var(--seq-ease) var(--d-copy) both}
+body.is-ready .social{animation:seq-rise var(--seq-social) var(--seq-ease) calc(var(--d-social) + var(--i) * var(--seq-social-step)) both}
+body.is-ready .nav .sigil,
+body.is-ready .nav__links a,
+body.is-ready .sound{animation:seq-drop var(--seq-nav) var(--seq-ease) calc(var(--d-nav) + var(--i) * var(--seq-nav-step)) both}
+body.is-ready .scroll-hint{animation:seq-fade var(--seq-hint) linear var(--d-hint) both}
+
+/* hand-off once the sequence is over: JS adds this so the parallax and the
+   hover transitions own transform/opacity from here on. */
+body.is-seq-done .hero__glow,
+body.is-seq-done .hero__statue-wrap,
+body.is-seq-done .title > span,
+body.is-seq-done .eyebrow__line,
+body.is-seq-done .eyebrow__text,
+body.is-seq-done .tagline,
+body.is-seq-done .nav .sigil,
+body.is-seq-done .nav__links a,
+body.is-seq-done .sound,
+body.is-seq-done .scroll-hint{animation:none!important;opacity:1;transform:none}
+body.is-seq-done .social{animation:none!important;opacity:1}
 
 /* ---------------- band ---------------- */
 .band{
@@ -362,7 +582,7 @@ h2 em{
     linear-gradient(165deg,rgba(255,255,255,.03),rgba(255,255,255,.006) 55%,rgba(232,98,42,.02));
   transition:border-color .5s,box-shadow .5s;
 }
-.project:hover,.project.is-burning{
+.project:hover{
   z-index:5;
   border-color:rgba(255,150,70,.7);
   box-shadow:0 0 42px -16px rgba(255,120,40,.8);
@@ -374,18 +594,11 @@ h2 em{
   background:radial-gradient(85% 62% at 50% 112%,rgba(255,128,44,.20),rgba(255,80,20,.06) 46%,transparent 72%);
   opacity:.5;transition:opacity .6s;
 }
-.project:hover::after,.project.is-burning::after{opacity:.8}
+.project:hover::after{opacity:.8}
 
 /* tiny idle embers: above the card background, below the text */
 .project__fire{
   position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;
-}
-
-/* hover fire: card + 60 px of flame room on top/left/right, none at the bottom */
-.project__flame{
-  position:absolute;top:-60px;left:-60px;right:-60px;bottom:0;
-  width:calc(100% + 120px);height:calc(100% + 60px);
-  z-index:1;pointer-events:none;
 }
 
 .project__inner{position:relative;z-index:2;padding:clamp(22px,2.4vw,30px);display:flex;flex-direction:column;height:100%}
@@ -519,10 +732,22 @@ h2 em{
   .about__inner .lede{margin-inline:auto}
   .about__actions{justify-content:center}
   .about__inner .socials{justify-content:center}
-  .hero__rail{
-    position:absolute;left:var(--pad);right:var(--pad);bottom:76px;top:auto;transform:none;
-    flex-direction:row;flex-wrap:wrap;gap:8px;justify-content:flex-start;
+  /* one centred column: statue, then paragraph, then the wrapped button row */
+  .hero__copy{
+    top:63svh;transform:none;flex-direction:column;align-items:center;justify-content:flex-start;
+    gap:16px;padding-inline:18px;text-align:center;
   }
+  .tagline{max-width:36ch;margin:0 auto;text-align:center}
+  .hero__rail{
+    position:static;transform:none;flex-direction:row;flex-wrap:wrap;gap:8px;
+    justify-content:center;align-items:center;width:100%;max-width:none;box-sizing:border-box;
+  }
+  /* portrait: a smaller statue so the narrow head, not the torso, crosses the
+     name; it is lifted off the bottom so the body still fills the lower half */
+  .title{font-size:clamp(40px,11.4vw,48px);letter-spacing:.04em}
+  .hero__inner{padding:calc(var(--title-top, 52.4svh) - var(--label-space, 31px)) 12px 0}
+  :root{--statue-top:56.4%;--statue-fill:40%}
+  .hero__statue-fallback{height:30svh}
   .social{min-width:0;padding:9px 13px}
 }
 @media (max-width:600px){
@@ -535,8 +760,18 @@ h2 em{
   *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
   html{scroll-behavior:auto}
   .reveal{opacity:1;transform:none}
-  .eyebrow,.title,.tagline,.hero__rail,.hero__meta,.scroll-hint{opacity:1;transform:none}
-  .project.reduce-fire{border-color:rgba(255,150,70,.5);box-shadow:0 0 34px -20px rgba(255,120,40,.75)}
+  /* loader particles and the mark's breathing are motion; drop them */
+  .boot__dust{display:none}
+  .boot__mark{animation:none}
+  /* no entrance sequence: everything is already in its final state */
+  .hero__glow,.hero__statue-wrap,.title > span,.eyebrow__line,.eyebrow__text,
+  .tagline,.social,.nav .sigil,.nav__links a,.sound,.scroll-hint{
+    opacity:1!important;transform:none!important;clip-path:none!important;animation:none!important;
+  }
+  /* the loader still gets its 200 ms fade rather than an instant cut */
+  #loader.is-fading{transition-duration:200ms!important}
+  #loader,#site,#line{clip-path:none!important;transition:none!important}
+  #loader.is-fading{transition:opacity 200ms linear!important}
   .sound{border-color:rgba(255,140,50,.5)}
   body.sound-on .sound{box-shadow:0 0 24px -8px rgba(255,120,40,.95)}
   .sound::before,.sound::after{display:none}

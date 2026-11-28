@@ -26,3 +26,6 @@ node_modules/
 
 # old pre-deploy copy of the site, kept out of git and Vercel
 _stale_public/
+
+# local screenshot/verification frames
+frames/

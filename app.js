@@ -3,8 +3,8 @@
    hero statue · ember particles · project card fire
    ============================================================ */
 
-import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { initHeroDepth } from "./hero.js";
+import { initHero3D } from "./hero3d.js";
 import { createBonfire } from "./bonfire.js";
 import { createRelic } from "./relic.js";
 import { initAudio } from "./audio.js";
@@ -53,14 +53,161 @@ addEventListener(
   el.style.backgroundSize = `${size}px ${size}px`;
 })();
 
-/* ---------------- boot ---------------- */
-(function boot() {
-  const ready = () => document.documentElement.classList.add("ready");
-  if (document.readyState === "complete") setTimeout(ready, 600);
-  else addEventListener("load", () => setTimeout(ready, 600));
-  setTimeout(ready, 3200);
-  addEventListener("keydown", ready, { once: true });
-  addEventListener("pointerdown", ready, { once: true });
+/* ---------------- loader progress & embers ----------------
+   Cosmetic only: the collapse → line → open flow below is untouched. */
+(function bootProgress() {
+  const L = $("#loader");
+  if (!L) return;
+  const pctEl = $("#bootPct");
+  const dust = L.querySelector(".boot__dust");
+
+  if (dust && !reduce) {
+    const count = isTouch ? 10 : 14;   /* phones: 10 embers is plenty */
+    for (let i = 0; i < count; i++) {
+      const s = document.createElement("i");
+      s.style.left = (Math.random() * 100).toFixed(2) + "%";
+      s.style.width = s.style.height = (1 + Math.random() * 2).toFixed(2) + "px";
+      s.style.setProperty("--dx", (Math.random() * 40 - 20).toFixed(1) + "px");
+      s.style.setProperty("--o", (0.35 + Math.random() * 0.45).toFixed(2));
+      s.style.animationDuration = (6 + Math.random() * 6).toFixed(2) + "s";
+      s.style.animationDelay = (-Math.random() * 12).toFixed(2) + "s";
+      dust.appendChild(s);
+    }
+  }
+
+  const imgs = Array.from(document.images);
+  const scripts = Array.from(document.querySelectorAll("script[src]"));
+  /* the 3D hero (when present) publishes its bytes and first frame here */
+  const model = window.__heroModel || (window.__heroModel = {});
+  /* the 3D hero always counts as a task, so the loader waits for its first frame */
+  const total = Math.max(1, imgs.length + scripts.length + 2); // + fonts + model
+  setTimeout(() => { if (!model.started) model.failed = true; }, 15000);
+  let fontDone = !(document.fonts && document.fonts.ready);
+  if (!fontDone) document.fonts.ready.then(() => { fontDone = true; }).catch(() => { fontDone = true; });
+  let loadDone = document.readyState === "complete";
+  if (!loadDone) addEventListener("load", () => { loadDone = true; }, { once: true });
+
+  const started = performance.now();
+  const MIN = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--loader-min")) || 800;
+  let shown = 0;
+  let snapped = false;
+
+  /* real work only: loaded images, scripts and fonts; never past 90% until
+     the window load event and the loader minimum are both done */
+  const modelRendered = () => !model || model.failed || (model.done && model.firstFrame);
+
+  const target = () => {
+    const seen = performance.getEntriesByType("resource").map((e) => e.name);
+    let done = imgs.filter((im) => im.complete && im.naturalWidth > 0).length;
+    done += scripts.filter((s) => seen.indexOf(s.src) !== -1).length;
+    if (fontDone) done += 1;
+    done += model.failed || model.done ? 1 : (model.total > 0 ? Math.min(1, (model.loaded || 0) / model.total) : 0);
+    /* 99% until the page, the model's first frame and the minimum are all done */
+    const ready = loadDone && performance.now() - started >= MIN && modelRendered();
+    return Math.min(done / total, ready ? 1 : 0.99);
+  };
+
+  const paint = () => {
+    L.style.setProperty("--p", shown.toFixed(4));
+    if (pctEl) pctEl.textContent = Math.round(shown * 100) + "%";
+  };
+
+  /* the reveal waits on this: 250ms at exactly 100%, then Phase 1 */
+  let gateResolve;
+  window.__bootGate = new Promise((r) => (gateResolve = r));
+
+  const tick = () => {
+    if (!L.isConnected) return;
+    if (!snapped) {
+      const t = target();
+      if (t > shown) shown = Math.max(shown, shown + (t - shown) * 0.1);
+      paint();
+      if (shown > 0.995) {
+        shown = 1;
+        paint();
+        snapped = true;
+        setTimeout(() => gateResolve(), 250);
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})();
+
+/* ---------------- loader → page reveal ----------------
+   ported from the reference: the panel collapses to a 2px line, then the page
+   opens out of that line in both axes. Timings/easing come from :root. */
+(function reveal() {
+  const L = $("#loader");
+  const S = $("#site");
+  const N = $("#line");
+  const body = document.body;
+
+  if (!L || !S) {
+    body.classList.remove("is-loading");
+    body.classList.add("is-ready");
+    return;
+  }
+
+  const MIN = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--loader-min")) || 800;
+  const loaded = document.readyState === "complete"
+    ? Promise.resolve()
+    : new Promise((r) => addEventListener("load", r, { once: true }));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const done = (el, prop, fallback) => new Promise((resolve) => {
+    const f = setTimeout(resolve, fallback);
+    el.addEventListener("transitionend", function h(e) {
+      if (e.target === el && e.propertyName === prop) {
+        clearTimeout(f);
+        el.removeEventListener("transitionend", h);
+        resolve();
+      }
+    });
+  });
+
+  const finish = () => {
+    L.dataset.done = "1";
+    L.remove();
+    if (N) N.remove();
+    S.style.clipPath = "none";      // never leave the page clipped
+    S.style.transition = "none";
+    body.classList.remove("is-loading");
+    body.classList.add("is-ready"); // hero motion starts only now
+    /* fail-safe hand-off: nav/label/copy must never be left at opacity 0 if
+       the hero's rAF loop stalls or reduced motion skips it */
+    setTimeout(() => {
+      if (!document.body.classList.contains("is-seq-done")) document.body.classList.add("is-seq-done");
+    }, 4200);
+    if (window.__lenis) window.__lenis.start();
+  };
+
+  (async () => {
+    await Promise.all([loaded, wait(MIN)]);
+    if (window.__bootGate) await window.__bootGate;
+
+    if (reduce) {
+      S.style.visibility = "visible";
+      S.style.clipPath = "none";
+      L.classList.add("is-fading");
+      await wait(200);
+      return finish();
+    }
+
+    // phase 1 — the panel closes from all four sides onto the centred line
+    const p1 = done(L, "clip-path", 1200);
+    L.classList.add("is-collapsing");
+    if (N) N.classList.add("is-on");
+    await p1;
+
+    // phase 2 — the page opens out of that line, visible inside the window
+    const p2 = done(S, "clip-path", 1400);
+    L.style.visibility = "hidden";
+    if (N) N.classList.add("is-off");
+    S.classList.add("is-opening");
+    await p2;
+
+    finish();
+  })();
 })();
 
 /* ---------------- cursor ----------------
@@ -416,312 +563,9 @@ try {
   }
 } catch (e) {}
 
-/* ============================================================
-   three.js helpers
-   ============================================================ */
-function fitModel(object, targetSize, axis = "y") {
-  const box = new THREE.Box3().setFromObject(object);
-  const size = new THREE.Vector3();
-  box.getSize(size);
-  const s = targetSize / Math.max(0.0001, size[axis]);
-  object.scale.setScalar(s);
-  box.setFromObject(object);
-  object.position.x -= (box.min.x + box.max.x) / 2;
-  object.position.z -= (box.min.z + box.max.z) / 2;
-  if (axis === "y") object.position.y -= box.min.y;
-  else object.position.y -= (box.min.y + box.max.y) / 2;
-  return box;
-}
-
-function fitCamera(camera, size, margin = 1.35) {
-  const vFov = (camera.fov * Math.PI) / 180;
-  const halfTan = Math.tan(vFov / 2);
-  const distV = (size.y * margin) / (2 * halfTan);
-  const hFov = 2 * Math.atan(halfTan * Math.max(0.2, camera.aspect));
-  const distH = (size.x * margin) / (2 * Math.tan(hFov / 2));
-  return Math.max(distV, distH, 2);
-}
-
-function glowTexture() {
-  const s = document.createElement("canvas");
-  s.width = s.height = 128;
-  const c = s.getContext("2d");
-  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(255,190,120,0.9)");
-  g.addColorStop(0.4, "rgba(232,98,42,0.35)");
-  g.addColorStop(1, "rgba(232,98,42,0)");
-  c.fillStyle = g;
-  c.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(s);
-}
-
-/* ============================================================
-   HERO — gothic statue in fog
-   ============================================================ */
-function heroScene() {
-  const cv = $("#scene");
-  if (!cv) return;
-
-  const debugGL = new URLSearchParams(location.search).has("debuggl");
-
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({
-      canvas: cv,
-      antialias: true,
-      alpha: true,
-      preserveDrawingBuffer: debugGL,
-      powerPreference: "high-performance"
-    });
-  } catch (e) {
-    console.warn("hero: no webgl", e);
-    return;
-  }
-
-  // Transparent clear: the canvas sits ON TOP of the headline, so only the
-  // statue's own pixels may occlude it. An opaque clear would hide the title.
-  renderer.setClearColor(0x000000, 0);
-
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.3;
-
-  const scene = new THREE.Scene();
-  scene.background = null;
-  scene.fog = new THREE.FogExp2(0x07070a, 0.075);
-
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
-  camera.position.set(0, 1.45, 5.3);
-
-  const key = new THREE.PointLight(0xff6a26, 26, 18, 2);
-  key.position.set(1.9, 2.3, 2.1);
-  const rim = new THREE.PointLight(0x4460a0, 16, 16, 2);
-  rim.position.set(-2.6, 1.9, -1.9);
-  const under = new THREE.PointLight(0xff8a3a, 6, 6, 2);
-  under.position.set(0, 0.25, 0.8);
-  scene.add(key, rim, under, new THREE.HemisphereLight(0x1a2233, 0x050507, 0.5));
-
-  // Firelight pool at the statue's feet — unchanged from the original scene.
-  const glow = glowTexture();
-  const patch = new THREE.Mesh(
-    new THREE.PlaneGeometry(7, 7),
-    new THREE.MeshBasicMaterial({
-      map: glow,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      opacity: 0.55,
-      color: 0xff8a3a
-    })
-  );
-  patch.rotation.x = -Math.PI / 2;
-  patch.position.y = 0.015;
-  scene.add(patch);
-
-  // The floating dust motes stay out of this canvas on purpose: it now renders
-  // above the headline, and they would sparkle over the letters. The page-wide
-  // #embers field covers that job behind the text.
-
-  /* ------------------------------------------------------------
-     Screen-space fade pass.
-     The old .hero__scrim used to sit ON TOP of this canvas, so pulling the
-     canvas above the headline took the statue's dark fade away with it. This
-     reproduces that fade *inside* the canvas, but multiplicatively: it scales
-     the statue's RGB and leaves alpha exactly as the geometry wrote it.
-     Result: the statue keeps its moody dissolve into the dark, while the
-     silhouette that cuts the headline stays hard and alpha-perfect.
-     ------------------------------------------------------------ */
-  const FADE_VERT = `
-    varying vec2 vUv;
-    void main(){
-      vUv = uv;
-      gl_Position = vec4(position.xy, 0.0, 1.0);
-    }
-  `;
-
-  const FADE_FRAG = `
-    precision highp float;
-    varying vec2 vUv;
-    void main(){
-      // vUv: (0,0) bottom-left → (1,1) top-right
-      float top    = smoothstep(0.88, 1.00, vUv.y) * 0.90;
-      float bottom = smoothstep(0.38, 0.00, vUv.y);
-      float lin    = max(top, bottom);
-
-      vec2 d = (vUv - vec2(0.5, 0.48)) / vec2(0.6, 0.55);
-      float r = length(d);
-      float radial = r < 0.55 ? (r / 0.55) * 0.40
-                              : 0.40 + ((r - 0.55) / 0.45) * 0.54;
-
-      float a = 1.0 - (1.0 - lin) * (1.0 - clamp(radial, 0.0, 0.94));
-      gl_FragColor = vec4(0.0, 0.0, 0.0, clamp(a, 0.0, 0.95));
-    }
-  `;
-
-  const fadeScene = new THREE.Scene();
-  const fadeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  fadeScene.add(
-    new THREE.Mesh(
-      new THREE.PlaneGeometry(2, 2),
-      new THREE.ShaderMaterial({
-        vertexShader: FADE_VERT,
-        fragmentShader: FADE_FRAG,
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-        blending: THREE.CustomBlending,
-        blendEquation: THREE.AddEquation,
-        blendSrc: THREE.ZeroFactor,          // rgb  = 0 * src + dst * (1 - srcA)
-        blendDst: THREE.OneMinusSrcAlphaFactor,
-        blendEquationAlpha: THREE.AddEquation,
-        blendSrcAlpha: THREE.ZeroFactor,     // alpha = dst alpha, unchanged
-        blendDstAlpha: THREE.OneFactor
-      })
-    )
-  );
-
-  let statue = null;
-  const modelSize = new THREE.Vector3(1.6, 2.75, 1.6);
-  let heroZ = 5.3;
-
-  new GLTFLoader().load(
-    "./assets/models/statue/gothic_statue_1k.gltf",
-    (gltf) => {
-      statue = gltf.scene;
-      fitModel(statue, 2.75, "y").getSize(modelSize);
-      statue.traverse((o) => {
-        if (o.isMesh && o.material) o.material.envMapIntensity = 0.8;
-      });
-      scene.add(statue);
-      document.body.classList.add("statue-ready");
-      resize();
-      // paint once as soon as the model lands, so reduced-motion users (and any
-      // paused/offscreen frame) still get the statue instead of an empty canvas
-      paint();
-    },
-    undefined,
-    (err) => console.error("statue failed to load", err)
-  );
-
-  // No drag any more: the statue auto-rotates and leans after the pointer.
-  let spinY = 0;
-
-  function paint() {
-    renderer.render(scene, camera);
-    renderer.autoClear = false;
-    renderer.render(fadeScene, fadeCamera);
-    renderer.autoClear = true;
-  }
-
-  let visible = true;
-  let raf = 0;
-  const t0 = performance.now();
-
-  function resize() {
-    const r = cv.getBoundingClientRect();
-    renderer.setSize(r.width, r.height, false);
-    camera.aspect = r.width / Math.max(1, r.height);
-    camera.updateProjectionMatrix();
-    heroZ = fitCamera(camera, modelSize, 1.3);
-  }
-
-  function frame(now) {
-    raf = 0;
-    if (!visible) return;
-    const t = (now - t0) / 1000;
-    const rect = cv.getBoundingClientRect();
-    const p = clamp(-rect.top / Math.max(1, rect.height), 0, 1);
-
-    if (!reduce) spinY += 0.0011;
-
-    if (statue) {
-      // auto-rotation, plus a small tilt that follows the cursor (no dragging)
-      const tiltY = clamp(pointer.nx * 0.16, -0.22, 0.22);
-      const tiltX = clamp(pointer.ny * 0.06, -0.09, 0.09);
-      statue.rotation.y = spinY + p * 0.3 + Math.sin(t * 0.12) * 0.03 + tiltY;
-      statue.rotation.x = tiltX;
-    }
-
-    camera.position.x = lerp(camera.position.x, pointer.nx * 0.42, 0.04);
-    camera.position.y = lerp(camera.position.y, 1.45 - pointer.ny * 0.16 + p * 0.35, 0.04);
-    camera.position.z = heroZ - p * 0.7;
-    // aimed a little higher than the model's centre so the crown clears the top
-    // edge instead of being cut by it
-    camera.lookAt(0, 1.16 + p * 0.15, 0);
-
-    key.intensity = 24 + Math.sin(t * 9.3) * 1.7 + Math.sin(t * 23.7) * 0.9 + (reduce ? 0 : Math.random() * 1.4);
-    under.intensity = 5 + Math.sin(t * 6.1) * 1.4;
-    patch.material.opacity = 0.45 + Math.sin(t * 3.4) * 0.06;
-
-    paint();
-    if (!reduce) raf = requestAnimationFrame(frame);
-  }
-
-  addEventListener("resize", resize);
-  document.addEventListener("visibilitychange", () => {
-    visible = !document.hidden;
-    if (visible && !reduce && !raf) raf = requestAnimationFrame(frame);
-  });
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(
-      (en) => {
-        visible = en[0].isIntersecting && !document.hidden;
-        if (visible && !reduce && !raf) raf = requestAnimationFrame(frame);
-      },
-      { threshold: 0 }
-    ).observe(cv);
-  }
-  cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
-
-  resize();
-  frame(performance.now());
-  if (!reduce) raf = requestAnimationFrame(frame);
-}
-
-/* ============================================================
-   TITLE SPLIT
-   The front copy of the name is clipped from the LEFT edge of the "U"
-   to the right edge: ANSH sits behind the statue, UMAN in front.
-   Measured from the real span, never guessed, and re-measured whenever
-   the layout or the fonts change.
-   ============================================================ */
-function initTitleSplit() {
-  const stack = $(".title-stack");
-  if (!stack) return;
-
-  const front = $(".title--front", stack);
-  const u = front && $('[data-letter="u"]', front);
-  if (!front || !u) return;
-
-  let last = -1;
-
-  function apply() {
-    const ur = u.getBoundingClientRect();
-    const tr = front.getBoundingClientRect();
-    if (!tr.width || !ur.width) return;
-    // cut in the gap just before the U: 2px of slack so no sliver of the H
-    // shows in the front copy and no sliver of the U is clipped
-    const split = Math.max(0, Math.round(ur.left - tr.left) - 2);
-    if (split === last) return;
-    last = split;
-    stack.style.setProperty("--split", split + "px");
-  }
-
-  apply();
-  addEventListener("resize", apply);
-  addEventListener("orientationchange", apply);
-  // belt and braces: catches viewport emulation and any reflow that does not
-  // fire a window resize
-  if ("ResizeObserver" in window) new ResizeObserver(apply).observe(stack);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(apply).catch(() => {});
-  // re-measure once the entrance animation has settled (subpixel reflow)
-  setTimeout(apply, 3200);
-}
-
 /* ---------------- launch ---------------- */
-try { heroScene(); } catch (e) { console.error("hero scene", e); }
-try { initTitleSplit(); } catch (e) { console.error("title split", e); }
+try { initHeroDepth(); } catch (e) { console.error("hero", e); }
+try { initHero3D(); } catch (e) { console.error("hero3d", e); }
 try { pyre = createBonfire(); } catch (e) { console.error("bonfire", e); }
 try { createRelic(); } catch (e) { console.error("relic", e); }
 try { initAudio(); } catch (e) { console.error("audio", e); }
