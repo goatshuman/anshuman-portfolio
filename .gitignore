@@ -20,3 +20,9 @@ public/
 .DS_Store
 Thumbs.db
 node_modules/
+
+.vercel
+.env*
+
+# old pre-deploy copy of the site, kept out of git and Vercel
+_stale_public/

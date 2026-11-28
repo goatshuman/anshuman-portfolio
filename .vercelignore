@@ -1,0 +1,15 @@
+.cloud-attachments/
+.freebuff/
+.tmp-cdp/
+.tmp-chrome/
+.tmp-chrome2/
+_cdp.mjs
+_diag.html
+_diag2.html
+_seat.html
+_*.png
+/*.png
+serve.log
+*.zip
+node_modules/
+_stale_public/
